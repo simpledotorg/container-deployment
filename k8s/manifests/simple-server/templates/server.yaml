@@ -68,6 +68,17 @@ spec:
         volumeMounts:
         - name: logs
           mountPath: /home/app/log
+        {{- /* Optional. Replaces the country env file baked into the image
+               (.env.BD and friends), which config/initializers/country_config.rb
+               applies with Dotenv.overload - so it wins over this chart's
+               ConfigMap and Secret and cannot be overridden through them.
+               Environments that do not set this render nothing here. */}}
+        {{- with .Values.server.countryEnvFile }}
+        - name: country-env
+          mountPath: /home/app/{{ .fileName }}
+          subPath: {{ .fileName }}
+          readOnly: true
+        {{- end }}
       {{ if .Values.metrics.enabled }}
       - name: {{ .Values.server.name }}-exporter
         image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
@@ -99,6 +110,15 @@ spec:
       {{- with .Values.server.tolerations }}
       tolerations:
         {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.server.countryEnvFile }}
+      volumes:
+      - name: country-env
+        configMap:
+          name: {{ .configMapName }}
+          items:
+          - key: {{ .configMapKey }}
+            path: {{ .fileName }}
       {{- end }}
   volumeClaimTemplates:
   - apiVersion: v1
