@@ -3,7 +3,7 @@
     enable: false,
   },
   prometheus: {
-    externalUrl: 'https://prometheus-demo-simpleapp.dghs.gov.bd',
+    externalUrl: 'https://prometheus-demo.bd.simple.org',
     retention: {
       enable: true,
       retention: '30d',
@@ -11,16 +11,16 @@
     },
     ingress: {
       name: 'prometheus-k8s',
-      host: 'prometheus-demo-simpleapp.dghs.gov.bd',
+      host: 'prometheus-demo.bd.simple.org',
       port: 'web',
       path: '/',
     },
   },
   alertmanager: {
-    externalUrl: 'http://alertmanager-demo-simpleapp.dghs.gov.bd',
+    externalUrl: 'http://alertmanager-demo.bd.simple.org',
     ingress: {
       name: 'alertmanager-main',
-      host: 'alertmanager-demo-simpleapp.dghs.gov.bd',
+      host: 'alertmanager-demo.bd.simple.org',
       port: 'web',
       path: '/',
     },

@@ -1,6 +1,6 @@
 argo-cd:
   notifications:
-    argocdUrl: "https://argocd-demo-simpleapp.dghs.gov.bd"
+    argocdUrl: "https://argocd-demo.bd.simple.org"
   server:
     ingress:
       enabled: true
@@ -10,14 +10,14 @@ argo-cd:
         cert-manager.io/cluster-issuer: "letsencrypt-prod"
       ingressClassName: "nginx"
       hosts:
-        - argocd-demo-simpleapp.dghs.gov.bd
+        - argocd-demo.bd.simple.org
       paths:
         - /
       pathType: Prefix
       tls:
-        - secretName: argocd-demo-simpleapp.dghs.gov.bd-tls
+        - secretName: argocd-demo.bd.simple.org-tls
           hosts:
-            - argocd-demo-simpleapp.dghs.gov.bd
+            - argocd-demo.bd.simple.org
       https: false
   configs:
     cm:
