@@ -1,0 +1,67 @@
+# A copy of .env.BD from the simple-server image, with the report quick-link
+# hosts pointed at this deployment instead of the AWS one.
+#
+# WHY THIS EXISTS
+#
+# simple-server ships a per-country env file (.env.BD, .env.LK, ...) and
+# config/initializers/country_config.rb applies it with `Dotenv.overload`, which
+# overwrites variables already present in the environment. The file is selected
+# by DEFAULT_COUNTRY alone, so every Bangladesh deployment - production,
+# staging, demo and this one - loads the same file and gets production's URLs.
+# Setting these keys in the simple-server ConfigMap does not work: they are read
+# and then discarded at boot.
+#
+# Replacing the file is the only way to change them without an upstream change.
+#
+# THIS IS A STOPGAP
+#
+# The real fix is one word in simple-server - `Dotenv.load` instead of
+# `Dotenv.overload` - so the file supplies defaults and a deployment that sets a
+# key keeps its own value. That also fixes bangladesh-staging and
+# bangladesh-demo, which both link testers into production today. When that
+# lands, delete this file, drop `server.countryEnvFile` from values/simple.yaml,
+# and move these keys into configmaps/simple-server.yaml like any other setting.
+#
+# KEEPING IT IN SYNC
+#
+# This is a copy of a file that lives upstream, so it can drift. If simple-server
+# adds a key to .env.BD, this deployment will not get it, and nothing will say
+# so. On a server image bump, diff this against the image:
+#
+#   kubectl -n simple-v1 exec simple-server-0 -c simple-server -- cat /home/app/.env.BD
+#
+# The question IDs below are unchanged from production. This environment's
+# Metabase is a physical restore of production's, so the card IDs are identical;
+# all eleven were verified present and unarchived. Only the host differs.
+#
+# SCOPE
+#
+# Mounted into simple-server only, which is what renders the report pages. The
+# cron and worker pods still read the image's copy. That is deliberate - they do
+# not render these links - but it does mean the two differ, so check here first
+# if a job ever emits a link to the wrong host.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: simple-server-country-env
+  namespace: simple-v1
+data:
+  # Key is "env.BD"; the volume maps it to the filename ".env.BD".
+  env.BD: |
+    HELP_SCREEN_SUPPORT_GROUP_URL = "https://wa.me/8801711002102/?text=%E0%A6%86%E0%A6%AE%E0%A6%BE%E0%A6%B0%20Simple%20%E0%A6%B8%E0%A6%AE%E0%A7%8D%E0%A6%AA%E0%A6%B0%E0%A7%8D%E0%A6%95%E0%A7%87%20%E0%A6%8F%E0%A6%95%E0%A6%9F%E0%A6%BF%20%E0%A6%AA%E0%A7%8D%E0%A6%B0%20%E0%A6%86%E0%A6%9B%E0%A7%87"
+    HELP_SCREEN_SUPPORT_GROUP_NUMBER = "+880 1711 002102"
+    HELP_SCREEN_SUPPORT_GROUP_ICON = "icon_whatsapp_icon.svg"
+    DRUG_STOCK_REPORT_URL = "/my_facilities/drug_stocks?facility_group="
+    METABASE_TITRATION_URL = "https://analytics.ncdbd.dghs.gov.bd/question/109-facility-titration-trend?months=past9months&facility_name="
+    METABASE_BP_FUDGING_URL = "https://analytics.ncdbd.dghs.gov.bd/question/954-bp-fudging-02-facility-trend-line?assigned_facility_slug="
+    METABASE_STATIN_REPORT_URL = "https://analytics.ncdbd.dghs.gov.bd/question/1121-facility-level-nhf-only-of-patients-with-dm-and-aged-39-or-a-history-of-stroke-heart-attack-or-cv-10-prescribed-statins-report?selected_facility="
+    DISTRICT_FACILITY_TREND_REPORT_URL = "https://api.ncdbd.dghs.gov.bd/my_facilities/bp_controlled?facility_group="
+    DISTRICT_DRUG_STOCK_REPORT_URL = "https://api.ncdbd.dghs.gov.bd/my_facilities/drug_stocks?facility_group="
+    DISTRICT_METABASE_TITRATION_URL = "https://analytics.ncdbd.dghs.gov.bd/question/997-district-titration-trend?months=past9months&district_name="
+    DISTRICT_METABASE_BP_FUDGING_URL = "https://analytics.ncdbd.dghs.gov.bd/question/1000-01-district-report?state_name="
+    DISTRICT_METABASE_SYSTOLIC_BP_URL = "https://analytics.ncdbd.dghs.gov.bd/question/1005-histogram-systolic-reading-for-all-bp-measures-in-past-3-months?district_name="
+    DISTRICT_METABASE_STATIN_REPORT_URL = "https://analytics.ncdbd.dghs.gov.bd/question/1129-district-level-nhf-only-of-patients-with-dm-and-aged-39-or-a-history-of-stroke-heart-attack-or-cv-10-prescribed-statins-report?selected_district="
+    DIVISION_METABASE_TITRATION_URL = "https://analytics.ncdbd.dghs.gov.bd/question/998-division-titration-trend?months=past9months&state_name="
+    DIVISION_METABASE_SYSTOLIC_BP_URL = "https://analytics.ncdbd.dghs.gov.bd/question/1010-histogram-systolic-reading-for-all-bp-measures-in-past-3-months-division?state_name="
+    DIVISION_METABASE_BP_FUDGING_URL = "https://analytics.ncdbd.dghs.gov.bd/question/1011-division-report?state_name="
+    DIVISION_METABASE_STATIN_REPORT_URL = "https://analytics.ncdbd.dghs.gov.bd/question/1130-state-level-nhf-only-of-patients-with-dm-and-aged-39-or-a-history-of-stroke-heart-attack-or-cv-10-prescribed-statins-report?selected_state="
