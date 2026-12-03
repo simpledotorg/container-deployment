@@ -56,14 +56,6 @@ server:
   log:
     storage: 10Gi
     storageClassName: tanzu-storage-policy-latebinding
-  # Replaces the .env.BD baked into the image, whose report quick links point at
-  # the AWS deployment. The app applies that file with Dotenv.overload, so these
-  # cannot be set through the ConfigMap - see configmaps/simple-server-country-env.yaml
-  # for why, and for the upstream change that makes this unnecessary.
-  countryEnvFile:
-    configMapName: simple-server-country-env
-    configMapKey: env.BD
-    fileName: .env.BD
 
 worker:
   enabled: true
