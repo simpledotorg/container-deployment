@@ -41,15 +41,6 @@ server:
   podSecurityContext: {
     fsGroup: 9999
   }
-  # Optional. Mounts a ConfigMap over the country env file inside the image, for
-  # a deployment that needs a value the image hardcodes. Left unset everywhere
-  # else, and unset renders no volume and no mount.
-  #
-  #   countryEnvFile:
-  #     configMapName: simple-server-country-env
-  #     configMapKey: env.BD
-  #     fileName: .env.BD
-  countryEnvFile: {}
 worker:
   name: "simple-worker"
   nodeSelector: {}
