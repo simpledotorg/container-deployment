@@ -37,9 +37,18 @@ ingress:
 # on every facility report, because dr_rai_indicators holds a row of that type
 # and the build had no such class. The pods were healthy throughout - the
 # mismatch is only visible from inside the application.
+#
+# The drift returns on its own: production redeploys, this file does not, and
+# nothing reports the gap. By 2026-12-04 the previous tag (16eb2a73) was 20
+# commits behind production again. Check it against
+#
+#   kubectl --context=bangladesh-prod -n simple-v1 \
+#     get sts simple-server -o jsonpath='{.spec.template.spec.containers[0].image}'
+#
+# before any work that depends on this environment behaving like production.
 image:
   repository: git.dghs.gov.bd/nhfb/simpledotorg-server
-  tag: 16eb2a73f799266d38eea12ffa7c09b4a98cc02e
+  tag: a01c29e884acb8f72ee46f6f326b7ebc2b05c148
 
 logTailer:
   image:
