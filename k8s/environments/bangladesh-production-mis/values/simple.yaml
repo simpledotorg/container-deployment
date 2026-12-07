@@ -21,34 +21,21 @@ ingress:
     - dashboard.ncdbd.dghs.gov.bd
     secretName: dashboard.ncdbd.dghs.gov.bd-tls
 
-# Images come from the DGHS registry. The cluster cannot reach public registries
-# reliably, so these must not fall back to the chart defaults. Mirrored by
-# scripts/mis-image-mirror; upstream paths are flattened with dashes because the
-# Gitea registry allows only one owner segment.
+# Images come from the DGHS registry, mirrored by scripts/mis-image-mirror.
+# Upstream paths are flattened with dashes - Gitea allows one owner segment.
 #
-# This tag must track whatever bangladesh-production is running. This
-# environment holds a physical restore of that database, so the data is written
-# by production's code; a server build that lags it fails on rows whose classes
-# it does not have. The previous tag (19a7f2bb) raised
-#
-#   ActionView::Template::Error: The single-table inheritance mechanism failed
-#   to locate the subclass: 'DrRai::CustomIndicator'
-#
-# on every facility report, because dr_rai_indicators holds a row of that type
-# and the build had no such class. The pods were healthy throughout - the
-# mismatch is only visible from inside the application.
-#
-# The drift returns on its own: production redeploys, this file does not, and
-# nothing reports the gap. By 2026-12-04 the previous tag (16eb2a73) was 20
-# commits behind production again. Check it against
+# This tag must track whatever bangladesh-production runs:
 #
 #   kubectl --context=bangladesh-prod -n simple-v1 \
 #     get sts simple-server -o jsonpath='{.spec.template.spec.containers[0].image}'
 #
-# before any work that depends on this environment behaving like production.
+# The database here is a physical restore of production's, so a build that lags
+# production fails on classes it does not have: 19a7f2bb 500'd every facility
+# report on a missing DrRai::CustomIndicator while the pods stayed healthy. The
+# drift recurs silently - this tag has fallen behind twice since 2026-11.
 image:
   repository: git.dghs.gov.bd/nhfb/simpledotorg-server
-  tag: a01c29e884acb8f72ee46f6f326b7ebc2b05c148
+  tag: 41ad662c695adc3b0c35795e100554b06e02371d
 
 logTailer:
   image:
@@ -56,10 +43,9 @@ logTailer:
     tag: "22.04"
 
 # Every log volume below names a StorageClass. This cluster has no default, so
-# a claim that does not name one is left with no class and never binds - the
-# pods then sit unschedulable on "unbound immediate PersistentVolumeClaims".
-# Late binding defers provisioning until the pod is scheduled, matching the rest
-# of this environment.
+# a claim without one never binds and the pod sits unschedulable on "unbound
+# immediate PersistentVolumeClaims". Late binding matches the rest of this
+# environment.
 
 server:
   log:
