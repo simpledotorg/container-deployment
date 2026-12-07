@@ -1,6 +1,6 @@
 metabase:
   image:
-    tag: v0.62.3
+    tag: v0.62.9
   ingress:
     enabled: true
     className: "nginx"

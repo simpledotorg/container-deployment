@@ -18,7 +18,7 @@ simpledotorg/server:19a7f2bbae85ed44f95c00db4e033836b3d33b96
 simpledotorg/simple_patient_scoring:main
 # log-tailer sidecar for simple-server / worker / cron
 ubuntu:22.04
-metabase/metabase:v0.62.3
+metabase/metabase:v0.62.9
 
 # ---------------------------------------------------------------------------
 # Postgres (Crunchy PGO)
