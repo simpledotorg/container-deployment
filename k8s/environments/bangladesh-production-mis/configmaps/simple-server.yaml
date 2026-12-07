@@ -57,3 +57,23 @@ data:
   TEMPORARY_RETENTION_DURATION_SECONDS: "86400"
   USER_OTP_SMS_DELAY_IN_SECONDS: "5"
   USER_OTP_VALID_UNTIL_DELTA_IN_MINUTES: "360"
+
+  # Report quick links. These are deployment-scoped but ship country-scoped
+  # in the image's .env.BD, which named the AWS production Metabase and API.
+  # simple-server#5893 changed that file from Dotenv.overload to Dotenv.load,
+  # so these keys now win; before image 41ad662c they were silently discarded
+  # at boot. Set a real value or omit the key - dotenv's ||= treats "" as set,
+  # so an empty string here renders a blank link rather than falling back.
+  METABASE_TITRATION_URL: "https://analytics.ncdbd.dghs.gov.bd/question/109-facility-titration-trend?months=past9months&facility_name="
+  METABASE_BP_FUDGING_URL: "https://analytics.ncdbd.dghs.gov.bd/question/954-bp-fudging-02-facility-trend-line?assigned_facility_slug="
+  METABASE_STATIN_REPORT_URL: "https://analytics.ncdbd.dghs.gov.bd/question/1121-facility-level-nhf-only-of-patients-with-dm-and-aged-39-or-a-history-of-stroke-heart-attack-or-cv-10-prescribed-statins-report?selected_facility="
+  DISTRICT_FACILITY_TREND_REPORT_URL: "https://api.ncdbd.dghs.gov.bd/my_facilities/bp_controlled?facility_group="
+  DISTRICT_DRUG_STOCK_REPORT_URL: "https://api.ncdbd.dghs.gov.bd/my_facilities/drug_stocks?facility_group="
+  DISTRICT_METABASE_TITRATION_URL: "https://analytics.ncdbd.dghs.gov.bd/question/997-district-titration-trend?months=past9months&district_name="
+  DISTRICT_METABASE_BP_FUDGING_URL: "https://analytics.ncdbd.dghs.gov.bd/question/1000-01-district-report?state_name="
+  DISTRICT_METABASE_SYSTOLIC_BP_URL: "https://analytics.ncdbd.dghs.gov.bd/question/1005-histogram-systolic-reading-for-all-bp-measures-in-past-3-months?district_name="
+  DISTRICT_METABASE_STATIN_REPORT_URL: "https://analytics.ncdbd.dghs.gov.bd/question/1129-district-level-nhf-only-of-patients-with-dm-and-aged-39-or-a-history-of-stroke-heart-attack-or-cv-10-prescribed-statins-report?selected_district="
+  DIVISION_METABASE_TITRATION_URL: "https://analytics.ncdbd.dghs.gov.bd/question/998-division-titration-trend?months=past9months&state_name="
+  DIVISION_METABASE_SYSTOLIC_BP_URL: "https://analytics.ncdbd.dghs.gov.bd/question/1010-histogram-systolic-reading-for-all-bp-measures-in-past-3-months-division?state_name="
+  DIVISION_METABASE_BP_FUDGING_URL: "https://analytics.ncdbd.dghs.gov.bd/question/1011-division-report?state_name="
+  DIVISION_METABASE_STATIN_REPORT_URL: "https://analytics.ncdbd.dghs.gov.bd/question/1130-state-level-nhf-only-of-patients-with-dm-and-aged-39-or-a-history-of-stroke-heart-attack-or-cv-10-prescribed-statins-report?selected_state="
