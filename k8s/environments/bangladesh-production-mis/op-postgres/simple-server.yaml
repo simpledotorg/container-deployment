@@ -17,54 +17,24 @@ spec:
   # simple-v1 namespace therefore runs at the PSA level set in ../namespaces.
   # Upgrading the operator via the ../pgo overlay would remove that dependency.
 
-  # ACTIVE - this triggers a restore. PGO acts on this block as soon as Argo CD
-  # syncs it, with no delete and no prompting, and it DESTROYS whatever is in
-  # this cluster. Merging this PR is the act of starting the restore.
+  # NO dataSource. The 2026-12-09 test restore used one and it has been removed
+  # now that the restore is complete - see the runbook for the block to paste
+  # back at cutover.
   #
-  # This is the 2026-12-09 test restore, not the cutover: production is not
-  # frozen, so --set names the latest S3 backup instead of --type=time with a
-  # freeze timestamp. That backup is the 2026-12-07 differential, which holds
-  # data to roughly 2026-12-07 22:48 UTC.
+  # It must not be left here between restores. spec.dataSource is bootstrap-only:
+  # PGO acts on it when a cluster has no data and skips it once
+  # PostgresDataInitialized is True. That means it does nothing on a merge, which
+  # is harmless, but it fires on any recreate - delete the PostgresCluster, or
+  # lose pgdata, and PGO silently re-bootstraps from whatever backup the block
+  # names, rolling the database back to that date with no prompt.
   #
-  # Using the differential rather than its full is deliberate. --type=immediate
-  # replays every WAL segment written during the backup it restores: the full
-  # ran 4h51m, this diff ran 48 minutes, so replay drops from about 50 minutes
-  # to about 10.
-  #
-  # REMOVE THIS BLOCK once the restore completes. Left in place it is a standing
-  # hazard - if the cluster is ever recreated, or its pgdata wiped, PGO silently
-  # re-bootstraps from this backup and rolls the database back to this date.
-  dataSource:
-    pgbackrest:
-      stanza: db
-      configuration:
-        - secret:
-            name: pgo-s3-creds
-      global:
-        # Production's S3 repository is repo2, but a dataSource always refers
-        # to its own repository as repo1 - hence repo1-path pointing at the
-        # repo2 path. Confirmed: `pgbackrest info` against exactly this path
-        # reported the backup set as `repo1:`.
-        repo1-path: /pgbackrest/postgres-operator/simple/repo2
-        repo1-s3-uri-style: host
-      repo:
-        name: repo1
-        s3:
-          bucket: production-simple-k8s-db-backup
-          endpoint: s3.ap-south-1.amazonaws.com
-          region: ap-south-1
-      options:
-        - --set=20261206-220001F_20261207-220001D
-        - --type=immediate
-  #
-  # dataSource rather than an in-place restore: the latter reads from a repo
-  # listed under backups.pgbackrest.repos, and listing production's bucket there
-  # would make this cluster schedule backups INTO the production repository.
-  # dataSource carries its own repo definition and never adopts it.
-  #
-  # Two steps are required AFTER any restore completes - see the runbook. The
-  # pguser secrets must be deleted so PGO reapplies the passwords, and a full
-  # backup must land in repo1 before any replica is rebuilt.
+  # When it is reinstated, note two things. Use dataSource rather than an
+  # in-place restore: the latter reads from a repo listed under
+  # backups.pgbackrest.repos, and listing production's bucket there would make
+  # this cluster schedule backups INTO the production repository. dataSource
+  # carries its own repo definition and never adopts it. And a dataSource always
+  # refers to its own repository as repo1 even when pointing at production's
+  # repo2, so repo1-path has to spell out the repo2 path.
 
   users:
     - name: admin
