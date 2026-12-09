@@ -12,8 +12,15 @@ kind: Kustomization
 resources:
   - ../../../manifests/pgo
 
+# `name` has to be the image name as the base writes it, in full. `postgres-operator`
+# alone matches nothing, so this transformer silently did nothing from the day it
+# was written and the operator kept pulling from the public Crunchy registry -
+# the one component that escaped the mirror-everything decision. Verified
+# 2026-12-09: the mirrored image's config blob is byte-identical to upstream's
+# (sha256:f1bbfdf15c65...), so this changes where the image comes from and
+# nothing about the image.
 images:
-  - name: postgres-operator
+  - name: registry.developers.crunchydata.com/crunchydata/postgres-operator
     newName: git.dghs.gov.bd/nhfb/crunchydata-postgres-operator
     newTag: ubi8-5.5.0-0
 
@@ -32,6 +39,35 @@ patches:
         path: /spec/template/spec/imagePullSecrets
         value:
           - name: gitea-pull
+
+  # PSA level for this namespace. The cluster enforces `restricted` through an
+  # admission default, and PGO 5.5.0 sets no seccompProfile on its own pod, so
+  # without `enforce: baseline` the operator is refused at admission - no
+  # failover management, no backup jobs, no restore.
+  #
+  # These labels were on the live namespace from bootstrap but were never in
+  # Git, which left this Application permanently OutOfSync: the app syncs with
+  # ServerSideApply, and SSA will not strip fields another field manager owns,
+  # so it could not converge in either direction. Declaring them here makes
+  # Argo the owner and makes the rebuilt-from-Git case correct.
+  #
+  # Declared here rather than in ../namespaces because the base creates this
+  # Namespace; adding it there too would put two Applications in contention for
+  # one object, which is exactly what that file sets out to avoid.
+  - target:
+      version: v1
+      kind: Namespace
+      name: postgres-operator
+    patch: |-
+      - op: add
+        path: /metadata/labels/pod-security.kubernetes.io~1enforce
+        value: baseline
+      - op: add
+        path: /metadata/labels/pod-security.kubernetes.io~1audit
+        value: restricted
+      - op: add
+        path: /metadata/labels/pod-security.kubernetes.io~1warn
+        value: restricted
 
 # Still outstanding: a newer operator version. PGO 5.5.0 does not set
 # seccompProfile on the pods it manages and offers no field to set one, so its
