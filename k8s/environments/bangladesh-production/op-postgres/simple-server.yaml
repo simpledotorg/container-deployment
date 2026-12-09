@@ -34,7 +34,7 @@ spec:
         #As we plans to migrate to DC soon, we will skip this for now.
         resources:
           requests:
-            storage: 250Gi
+            storage: 300Gi
       affinity:
         nodeAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:
