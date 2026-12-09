@@ -35,7 +35,7 @@ ingress:
 # drift recurs silently - this tag has fallen behind twice since 2026-11.
 image:
   repository: git.dghs.gov.bd/nhfb/simpledotorg-server
-  tag: 41ad662c695adc3b0c35795e100554b06e02371d
+  tag: e0332cc8000889e5275844c2a89fe47f9f2fc95f
 
 logTailer:
   image:
