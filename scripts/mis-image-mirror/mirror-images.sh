@@ -55,26 +55,9 @@ if [ "$MODE" != "save" ] && [ "$MODE" != "dry-run" ] && [ -z "$MIS_OWNER" ]; the
   exit 2
 fi
 
-# registry.k8s.io/ingress-nginx/controller:v1.9.4 -> ingress-nginx-controller:v1.9.4
-flatten() {
-  local ref="$1" name_tag repo tag first path
-  name_tag="${ref%@*}"          # drop any @sha256: digest
-  repo="${name_tag%:*}"
-  tag="${name_tag##*:}"
-  [ "$tag" = "$repo" ] && tag="latest"
-  first="${repo%%/*}"
-  # a leading segment containing a dot or colon is a registry host, not a path
-  case "$first" in
-    *.*|*:*) path="${repo#*/}" ;;
-    *)       path="$repo" ;;
-  esac
-  path="${path//\//-}"
-  # Docker refuses any uppercase in a repository name ("must be lowercase"), and
-  # it fails at `docker tag` before anything is pushed. Tags are case-sensitive
-  # and are left alone.
-  path=$(printf '%s' "$path" | tr '[:upper:]' '[:lower:]')
-  echo "${path}:${tag}"
-}
+# flatten() is shared with mirror-in-cluster.sh - see flatten.sh for why.
+# shellcheck source=./flatten.sh
+. "$(dirname "$0")/flatten.sh"
 
 mapfile -t IMAGES < <(grep -vE '^\s*(#|$)' "$IMAGES_FILE")
 echo "==> ${#IMAGES[@]} images from $IMAGES_FILE (mode: $MODE)"

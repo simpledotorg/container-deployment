@@ -3,11 +3,21 @@ database:
 
 image:
   repository: git.dghs.gov.bd/nhfb/simpledotorg-simple_patient_scoring
-  # STILL A FLOATING TAG. `main` moves, so there is no way to tell what was
-  # actually copied into the DGHS registry, and re-mirroring silently changes
-  # what runs. Pin to an immutable tag and re-mirror before this environment
-  # carries real traffic.
-  tag: main
+  # Pinned 2026-12-14. This was `main`, which moves: re-mirroring silently
+  # changed what ran, and with the chart's pullPolicy of Always a pod restart
+  # was enough to pick up a different build with no config change behind it.
+  #
+  # The tag records the build date and the first eight characters of the image
+  # digest, because this image carries no revision or source labels - there is
+  # nothing in it that points back at a commit. It is the same content that has
+  # been running since the environment was built:
+  #
+  #   sha256:84f8ec7fb1751bfa96474d20e52aba5156ad6dd503eabbd5ffd220b97feb5a62
+  #   created 2026-05-06
+  #
+  # To move it, mirror the new build to a new dated tag and change this line.
+  # Do not repoint this tag.
+  tag: main-20260506-84f8ec7f
 
 # Halved from AWS. The MIS worker node pool is 2 vCPU / 4 GiB per node, so the
 # AWS limits (2 CPU / 8Gi) cannot be scheduled.
