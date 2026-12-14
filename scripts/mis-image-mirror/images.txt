@@ -3,18 +3,35 @@
 # Generated from the live AWS bangladesh-production cluster (context `bangladesh-prod`)
 # on 2026-09-06, covering every container and initContainer across pods and cronjobs.
 #
-# Consumed by ./mirror-images.sh, which flattens each reference to
+# Consumed by ./mirror-images.sh and ./mirror-in-cluster.sh, both of which flatten
+# each reference to
 #   git.dghs.gov.bd/<owner>/<path-with-slashes-replaced-by-dashes>:<tag>
 # because the Gitea container registry only supports a single owner segment.
 #
 # Lines starting with `#` are comments. Blank lines are ignored.
+#
+# THIS FILE GOES STALE SILENTLY. It is a cold-bootstrap inventory, not a record
+# of what is deployed - the deployed versions live in
+# k8s/environments/bangladesh-production-mis/values/. Between 2026-09 and
+# 2026-12 it drifted far enough that rebuilding from it would have re-mirrored a
+# server build that 500'd every facility report.
+#
+# So: when a version changes in values/, change it here in the same PR.
 
 # ---------------------------------------------------------------------------
 # Simple application
 # ---------------------------------------------------------------------------
-# NOTE: the server tag is the currently deployed production build and changes on
-# every release. Re-mirror the new tag as part of each deploy after cutover.
-simpledotorg/server:19a7f2bbae85ed44f95c00db4e033836b3d33b96
+# NOTE: the server tag changes on every release, so this line dates quickly.
+# Mirror the new tag as part of each deploy - ./mirror-in-cluster.sh does it in
+# about 11 seconds - and update this line in the same PR as values/simple.yaml.
+#
+# Until cutover this tracks whatever AWS bangladesh-production runs. After
+# cutover there is no AWS production to track: MIS *is* Bangladesh production,
+# and the tag is whatever release is being deployed.
+simpledotorg/server:e0332cc8000889e5275844c2a89fe47f9f2fc95f
+# Pinned off floating `main` on 2026-12-14. The upstream tag still moves, so a
+# cold bootstrap pulls `main` and then needs the dated tag applied to whatever
+# that turns out to be - see values/patient-scoring.yaml.
 simpledotorg/simple_patient_scoring:main
 # log-tailer sidecar for simple-server / worker / cron
 ubuntu:22.04
