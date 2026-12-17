@@ -119,10 +119,17 @@ spec:
 
   backups:
     pgbackrest:
-      # No repo2. AWS backs up to S3 (production-simple-k8s-db-backup in
-      # ap-south-1); MIS has no S3-compatible object storage, so only the local
-      # repo1 PVC exists here. That makes backups single-site - an accepted
-      # risk for the first release.
+      # repo1 is a PVC on the same vSAN as the database it protects, so on its
+      # own it is not a backup of anything that would survive losing that
+      # storage. repo2 is the second copy: RustFS, an S3-compatible store DGHS
+      # run at 172.16.18.235, on different infrastructure from this cluster.
+      #
+      # Credentials, the cipher passphrase and the CA certificate all come from
+      # the pgo-rustfs-creds SealedSecret, projected into
+      # /etc/pgbackrest/conf.d/. pgBackRest auto-includes *.conf from there.
+      configuration:
+        - secret:
+            name: pgo-rustfs-creds
       repoHost:
         affinity:
           nodeAffinity:
@@ -135,6 +142,42 @@ spec:
                   - "true"
       global:
         repo1-retention-full: "2"
+        repo2-retention-full: "2"
+
+        # Path style, not host style. The endpoint is an IP address, so the
+        # default host style would try to resolve db-backup.172.16.18.235.
+        repo2-s3-uri-style: path
+        repo2-storage-port: "9000"
+
+        # TLS is on and the certificate verifies against the DGHS private CA -
+        # but pgBackRest 2.40 matches only DNS-type subject alternative names,
+        # and this certificate identifies the server by IP. Because a SAN
+        # extension exists, RFC 6125 says ignore the common name, so pgBackRest
+        # finds nothing to match and refuses the connection:
+        #
+        #   ERROR: [095]: unable to find hostname '172.16.18.235' in
+        #   certificate common name or subject alternative names
+        #
+        # openssl -verify_ip accepts the same certificate; pgBackRest is the
+        # stricter client here, not the broken one.
+        #
+        # So verification is off. The transport is still TLS-encrypted - this
+        # disables identity checking only - and the repository is encrypted
+        # below, so an impersonator on the DGHS network would collect
+        # ciphertext. DGHS have been asked to reissue with a DNS SAN; when they
+        # do, delete the verify-tls line and the ca-file below starts being
+        # used. Nothing needs re-backing-up.
+        repo2-storage-verify-tls: "n"
+        repo2-storage-ca-file: /etc/pgbackrest/conf.d/rustfs-ca.crt
+
+        # Encrypted before upload, so patient data at rest on DGHS storage is
+        # ciphertext and the key stays with us. repo2-cipher-pass lives in the
+        # SealedSecret.
+        #
+        # The passphrase is in 1Password. It has to stay there: pgBackRest
+        # cannot recover an encrypted repository without it, and there is no
+        # way back from losing it.
+        repo2-cipher-type: aes-256-cbc
       # Lets a full backup be triggered on demand by annotating the cluster:
       #
       #   kubectl -n simple-v1 annotate postgrescluster simple \
@@ -175,6 +218,18 @@ spec:
                 # 400Gi against AWS's 500Gi. Holds two full backups of a 174 GB
                 # database plus daily differentials.
                 storage: 400Gi
+      - name: repo2
+        # Schedules run two hours after repo1's. repo1's full takes nearly two
+        # hours, and overlapping them would have both competing for the same
+        # disk and CPU on the repo host.
+        schedules:
+          full: "0 22 * * 0"
+          differential: "0 22 * * 1-6"
+        s3:
+          bucket: db-backup
+          endpoint: 172.16.18.235
+          # RustFS ignores the region, but the S3 protocol requires one.
+          region: us-east-1
       jobs:
         affinity:
           nodeAffinity:
