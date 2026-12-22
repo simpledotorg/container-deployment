@@ -131,6 +131,21 @@ spec:
         - secret:
             name: pgo-rustfs-creds
       repoHost:
+        # Requests only, deliberately no limits. Without requests this pod is
+        # BestEffort, which makes it the first thing evicted when the node is
+        # under memory pressure - an odd property for the process that holds
+        # the backups. Requests move it to Burstable and give the scheduler
+        # something to honour.
+        #
+        # No memory limit: pgBackRest's compression workers size themselves to
+        # the files they are reading, and a limit that is merely generous today
+        # becomes an OOM kill partway through a full backup once the database
+        # has grown. Being evicted under genuine node pressure is recoverable;
+        # being killed mid-backup is what left a 42 GB orphan on 2026-12-20.
+        resources:
+          requests:
+            cpu: "200m"
+            memory: 512Mi
         affinity:
           nodeAffinity:
             requiredDuringSchedulingIgnoredDuringExecution:
@@ -141,7 +156,23 @@ spec:
                   values:
                   - "true"
       global:
-        repo1-retention-full: "2"
+        # One full on repo1, not two. Two filled the 393Gi volume on
+        # 2026-12-20: the weekly full ran out of space partway, left a 42 GB
+        # incomplete backup behind, and - because there were zero bytes free -
+        # archive-push then *blocked* rather than failed. PostgreSQL recorded
+        # no error, pg_stat_archiver showed no new failures, and WAL quietly
+        # accumulated on the primary for seven and a half hours.
+        #
+        # Dropping to one is safe in a way it would not have been a week ago:
+        # repo2 now holds an independent encrypted full on separate
+        # infrastructure, so this is one local copy plus one remote rather than
+        # two local copies.
+        #
+        # Steady state after this: ~56 GB full + up to six cumulative
+        # differentials reaching ~23 GB each + archive, around 60% of the
+        # volume, peaking near 75% while the next full is written and before
+        # the previous one expires.
+        repo1-retention-full: "1"
         repo2-retention-full: "2"
 
         # Path style, not host style. The endpoint is an IP address, so the
@@ -205,9 +236,20 @@ spec:
       image: git.dghs.gov.bd/nhfb/crunchydata-crunchy-pgbackrest:ubi8-2.40-1
       repos:
       - name: repo1
+        # Moved from 20:00 to 16:00 UTC (22:00 Bangladesh, still overnight).
+        #
+        # pgBackRest takes a stanza-wide lock, so repo1 and repo2 operations
+        # cannot overlap at all. The previous schedules put repo2's full two
+        # hours after repo1's - while repo1's full itself takes nearly two
+        # hours, leaving about seven minutes of margin. On 2026-12-20 repo1's
+        # full failed and kept retrying past 22:00, so repo2's full died on
+        # "unable to acquire lock on file db-backup.lock".
+        #
+        # 16:00 and 22:00 gives repo1's full roughly four hours of overrun
+        # before it can affect repo2, and keeps both in the Bangladesh night.
         schedules:
-          full: "0 20 * * 0"
-          differential: "0 20 * * 1-6"
+          full: "0 16 * * 0"
+          differential: "0 16 * * 1-6"
         volume:
           volumeClaimSpec:
             accessModes:
